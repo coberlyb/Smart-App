@@ -5,66 +5,35 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Patient Record - Sign In</title>
-  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      background: #f5f7fa;
-      color: #243247;
-      margin: 0;
-      padding: 24px;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-    }
-    main {
-      background: white;
-      max-width: 420px;
-      width: 100%;
-      padding: 32px;
-      border-radius: 12px;
-      box-sizing: border-box;
-      box-shadow: 0 2px 12px rgba(0,0,0,.08);
-    }
-    h1 { font-size: 1.6rem; }
-    p { line-height: 1.6; }
-    button {
-      background: #175ea8;
-      color: white;
-      border: 0;
-      padding: 13px 20px;
-      border-radius: 6px;
-      font-size: 1rem;
-      cursor: pointer;
-      width: 100%;
-    }
-    button:focus-visible {
-      outline: 3px solid #f0a500;
-      outline-offset: 3px;
-    }
-  </style>
 </head>
 <body>
   <main>
     <h1>Patient Record</h1>
-    <p>Sign in through your healthcare sandbox to view your patient record and recent results.</p>
-    <button id="signInButton" type="button">Sign in</button>
+    <p>Sign in securely to view your health information.</p>
+
+    <button id="signInButton" type="button">
+      Sign in with your healthcare provider
+    </button>
+
     <p id="status" role="status" aria-live="polite"></p>
+
+    <p>
+      <a href="index.html">Health check</a>
+    </p>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+
   <script>
+    // Requests SMART authorization with patient identity and Observation read access.
+    // The student should see the healthcare provider's authorization screen.
     document.getElementById("signInButton").addEventListener("click", function () {
-      document.getElementById("status").textContent = "Connecting to healthcare sandbox...";
+      document.getElementById("status").textContent = "Redirecting to sign in...";
 
       FHIR.oauth2.authorize({
-        // Keep the existing SMART launch scopes and add Observation read access.
+        clientId: "YOUR_CLIENT_ID",
         scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read",
-        // Return to the patient record after authorization.
         redirectUri: "index.html"
-      }).catch(function (error) {
-        document.getElementById("status").textContent =
-          "Unable to start sign-in. Please try again.";
-        console.error(error);
       });
     });
   </script>
