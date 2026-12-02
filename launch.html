@@ -1,51 +1,54 @@
- max-width: 420px;
-      width: 100%;
-      padding: 32px;
-      border-radius: 12px;
-      box-sizing: border-box;
-      box-shadow: 0 2px 12px rgba(0,0,0,.08);
-    }
-    h1 { font-size: 1.6rem; }
-    p { line-height: 1.6; }
-    button {
-      background: #175ea8;
-      color: white;
-      border: 0;
-      padding: 13px 20px;
-      border-radius: 6px;
-      font-size: 1rem;
-      cursor: pointer;
-      width: 100%;
-    }
-    button:focus-visible {
-      outline: 3px solid #f0a500;
-      outline-offset: 3px;
-    }
-  </style>
+
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch | SMART Patient App</title>
+<title>Sign in | SMART Patient App</title>
+<script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 </head>
 <body>
-  <main>
-    <h1>Patient Record</h1>
-    <p>Sign in through your healthcare sandbox to view your patient record and recent results.</p>
-    <button id="signInButton" type="button">Sign in</button>
-    <p id="status" role="status" aria-live="polite"></p>
-  </main>
-
-  <script>
-    document.getElementById("signInButton").addEventListener("click", function () {
-      document.getElementById("status").textContent = "Connecting to healthcare sandbox...";
-
+<main>
+    <h1>Launch Stub</h1>
+    <p>This page marks the entry point for future SMART authorization.</p>
+    <p><a href="./">Back to the app</a></p>
+    <!--
+      After loading the SMART client library and registering a public client,
+      start authorization with the settings for the selected launch mode:
       FHIR.oauth2.authorize({
-        // Keep the existing SMART launch scopes and add Observation read access.
-        scope: "launch/patient openid fhirUser patient/Patient.read patient/Observation.read",
-        // Return to the patient record after authorization.
-        redirectUri: "index.html"
-      }).catch(function (error) {
-        document.getElementById("status").textContent =
-          "Unable to start sign-in. Please try again.";
-        console.error(error);
+        clientId: "REGISTERED_PUBLIC_CLIENT_ID",
+        redirectUri: new URL("./", location.href).href,
+        scope: "launch/patient"
       });
+      Standalone: configure the FHIR server and request patient context.
+      EHR launch: use the incoming iss and launch parameters and the launch scope.
+      Add the specific resource permissions required by the eventual app.
+    -->
+    <h1>Starting patient sign-in…</h1>
+    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
+    <p id="error"></p>
+</main>
+<script>
+    // Patient standalone against the SMART Health IT R4 sandbox.
+    var launchOptions = [
+      3, "", "", "AUTO",
+      0, 0, 0,
+      "", "", "", "", "", "", "",
+      0, 1, ""
+    ];
+
+    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
+      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
+      + "/fhir";
+
+    FHIR.oauth2.authorize({
+      clientId: "my_web_app",
+      scope: "launch/patient openid fhirUser patient/Patient.read",
+      redirectUri: "index.html",
+      iss: sandboxIss
+    }).catch(function (error) {
+      document.querySelector("h1").textContent = "Could not start sign-in";
+      document.getElementById("error").textContent = error.message || String(error);
     });
-  </script>
+</script>
 </body>
 </html>
