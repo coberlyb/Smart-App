@@ -1,454 +1,106 @@
-<!DOCTYPE html>
-<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Health Record — SMART FHIR Dashboard</title>
+  <title>My record | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
-    :root {
-      --color-canvas: #f4f6f9;
-      --color-wash: rgba(13, 148, 136, 0.07);
-      --color-surface: #ffffff;
-      --color-surface-sunken: #f1f5f9;
-      --color-ink: #0f172a;
-      --color-ink-subtle: #475569;
-      --color-rule: #e2e8f0;
-      --color-rule-strong: #cbd5e1;
-      --color-accent: #0d9488;
-      --color-accent-strong: #0f766e;
-      --color-accent-wash: #ccfbf1;
-      --color-accent-ink: #115e59;
-      --color-positive-wash: #dcfce7;
-      --color-positive-ink: #166534;
-      --color-warning-wash: #fef3c7;
-      --color-warning-ink: #92400e;
-      --color-tag-wash: #f1f5f9;
-      --color-tag-ink: #334155;
-      --color-danger-wash: #fef2f2;
-      --color-danger-ink: #991b1b;
-      --color-danger-rule: #fca5a5;
-      --elevation-flat: 0 1px 2px rgba(15, 23, 42, 0.05);
-      --elevation-raised: 0 12px 24px -6px rgba(15, 23, 42, 0.08);
-      --space-card-radius: 16px;
-      --space-control-radius: 10px;
-      --space-pill-radius: 999px;
-    }
-
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --color-canvas: #090d16;
-        --color-wash: rgba(20, 184, 166, 0.14);
-        --color-surface: #111827;
-        --color-surface-sunken: #1e293b;
-        --color-ink: #f8fafc;
-        --color-ink-subtle: #94a3b8;
-        --color-rule: #1e293b;
-        --color-rule-strong: #334155;
-        --color-accent: #14b8a6;
-        --color-accent-strong: #2dd4bf;
-        --color-accent-wash: rgba(20, 184, 166, 0.18);
-        --color-accent-ink: #99f6e4;
-        --color-positive-wash: rgba(34, 197, 94, 0.18);
-        --color-positive-ink: #86efac;
-        --color-warning-wash: rgba(245, 158, 11, 0.18);
-        --color-warning-ink: #fcd34d;
-        --color-tag-wash: #1e293b;
-        --color-tag-ink: #cbd5e1;
-        --color-danger-wash: rgba(239, 68, 68, 0.16);
-        --color-danger-ink: #fca5a5;
-        --color-danger-rule: #7f1d1d;
-        --elevation-flat: 0 1px 3px rgba(0, 0, 0, 0.4);
-        --elevation-raised: 0 12px 28px -6px rgba(0, 0, 0, 0.55);
-      }
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background:
-        radial-gradient(ellipse 80% 45% at 50% -10%, var(--color-wash), transparent),
-        var(--color-canvas);
-      color: var(--color-ink);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 16px;
-      line-height: 1.55;
-      -webkit-font-smoothing: antialiased;
-    }
-
-    :focus-visible {
-      outline: 2px solid var(--color-accent);
-      outline-offset: 2px;
-    }
-
-    .shell {
-      max-width: 78rem;
-      margin: 0 auto;
-      padding: 1.75rem 1.25rem 4rem;
-    }
-
-    /* Navigation & Header */
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      padding-bottom: 1.25rem;
-      margin-bottom: 1.75rem;
-      border-bottom: 1px solid var(--color-rule);
-    }
-
-    .brand {
-      display: flex;
-      flex-direction: column;
-      gap: 0.15rem;
-    }
-
-    .brand h1 {
-      margin: 0;
-      font-size: 1.65rem;
-      font-weight: 700;
-      letter-spacing: -0.025em;
-    }
-
-    .brand-sub {
-      font-size: 0.85rem;
-      color: var(--color-ink-subtle);
-    }
-
-    .nav-actions {
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-    }
-
-    .nav-link {
-      color: var(--color-ink-subtle);
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 500;
-      padding: 0.45rem 0.75rem;
-      border-radius: var(--space-control-radius);
-      transition: color 0.15s ease, background-color 0.15s ease;
-    }
-
-    .nav-link:hover {
-      color: var(--color-ink);
-      background: var(--color-surface-sunken);
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0.5rem 1rem;
-      border-radius: var(--space-control-radius);
-      border: 1px solid var(--color-rule-strong);
-      background: var(--color-surface);
-      color: var(--color-ink);
-      text-decoration: none;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      box-shadow: var(--elevation-flat);
-      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
-    }
-
-    .btn:hover { background: var(--color-surface-sunken); }
-    .btn:active { transform: translateY(1px); }
-
-    .btn-primary {
-      background: var(--color-accent);
-      border-color: var(--color-accent);
-      color: #ffffff;
-    }
-
-    .btn-primary:hover {
-      background: var(--color-accent-strong);
-      border-color: var(--color-accent-strong);
-    }
-
-    /* Dashboard Grid */
-    .dashboard {
-      display: grid;
-      grid-template-columns: minmax(18.5rem, 22.5rem) minmax(0, 1fr);
-      gap: 1.5rem;
-      align-items: start;
-    }
-
-    .card {
-      background: var(--color-surface);
-      border: 1px solid var(--color-rule);
-      border-radius: var(--space-card-radius);
-      padding: 1.45rem 1.55rem;
-      box-shadow: var(--elevation-flat);
-      transition: box-shadow 0.2s ease, border-color 0.2s ease;
-    }
-
-    .card:hover {
-      border-color: var(--color-rule-strong);
-      box-shadow: var(--elevation-raised);
-    }
-
-    .profile-card {
-      position: sticky;
-      top: 1.25rem;
-    }
-
-    .clinical-stack {
-      display: flex;
-      flex-direction: column;
-      gap: 1.35rem;
-    }
-
-    /* Patient Profile */
-    .patient-header {
-      padding-bottom: 1rem;
-      margin-bottom: 1rem;
-      border-bottom: 1px solid var(--color-rule);
-    }
-
-    .patient-name {
-      margin: 0 0 0.6rem;
-      font-size: 1.35rem;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-    }
-
-    .badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.4rem;
-    }
-
-    .badge {
-      background: var(--color-accent-wash);
-      color: var(--color-accent-ink);
-      border-radius: var(--space-pill-radius);
-      padding: 0.2rem 0.68rem;
-      font-size: 0.76rem;
-      font-weight: 700;
-    }
-
-    .demo-list {
-      display: grid;
-      gap: 0.65rem;
-    }
-
-    .demo-item {
-      padding: 0.6rem 0.8rem;
-      border-radius: var(--space-control-radius);
-      background: var(--color-surface-sunken);
-      border: 1px solid var(--color-rule);
-    }
-
-    .field-label {
-      display: block;
-      font-size: 0.7rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: var(--color-ink-subtle);
-      margin-bottom: 0.15rem;
-    }
-
-    .field-value {
-      font-size: 0.92rem;
-      font-weight: 500;
-      word-break: break-word;
-    }
-
-    /* Clinical Tables */
-    .section-header {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
-    }
-
-    .section-title-group {
-      display: flex;
-      align-items: center;
-      gap: 0.55rem;
-    }
-
-    .section-header h2 {
-      margin: 0;
-      font-size: 1.12rem;
-      font-weight: 700;
-    }
-
-    .count-badge {
-      background: var(--color-tag-wash);
-      color: var(--color-tag-ink);
-      border-radius: var(--space-pill-radius);
-      padding: 0.14rem 0.58rem;
-      font-size: 0.76rem;
-      font-weight: 700;
-    }
-
-    .filter-input {
-      width: 100%;
-      max-width: 16.5rem;
-      padding: 0.45rem 0.8rem;
-      border: 1px solid var(--color-rule-strong);
-      border-radius: var(--space-control-radius);
-      background: var(--color-surface-sunken);
-      color: var(--color-ink);
-      font-size: 0.88rem;
-      transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .filter-input:focus {
-      background: var(--color-surface);
-      border-color: var(--color-accent);
-      outline: none;
-      box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.2);
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-      border: 1px solid var(--color-rule);
-      border-radius: var(--space-control-radius);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.91rem;
-    }
-
-    th, td {
-      text-align: left;
-      padding: 0.68rem 0.85rem;
-      border-bottom: 1px solid var(--color-rule);
-      vertical-align: top;
-    }
-
-    th {
-      color: var(--color-ink-subtle);
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      background: var(--color-surface-sunken);
-      white-space: nowrap;
-    }
-
-    tbody tr { transition: background-color 0.12s ease; }
-    tbody tr:hover { background: var(--color-surface-sunken); }
-    tbody tr:last-child td { border-bottom: none; }
-
-    .pill {
-      display: inline-block;
-      padding: 0.16rem 0.58rem;
-      border-radius: var(--space-pill-radius);
-      font-size: 0.76rem;
-      font-weight: 600;
-      background: var(--color-tag-wash);
-      color: var(--color-tag-ink);
-      text-transform: capitalize;
-    }
-
-    .pill-active {
-      background: var(--color-positive-wash);
-      color: var(--color-positive-ink);
-    }
-
-    .pill-warn {
-      background: var(--color-warning-wash);
-      color: var(--color-warning-ink);
-    }
-
-    .status-note {
-      color: var(--color-ink-subtle);
-      font-size: 0.92rem;
-      margin: 0.2rem 0 0;
-    }
-
-    .error-banner {
-      background: var(--color-danger-wash);
-      color: var(--color-danger-ink);
-      border: 1px solid var(--color-danger-rule);
-      border-left: 4px solid var(--color-danger-ink);
-      border-radius: var(--space-control-radius);
-      padding: 0.9rem 1.1rem;
-      margin-bottom: 1.35rem;
-      font-weight: 500;
-    }
-
-    .empty-state {
-      max-width: 34rem;
-      margin: 2rem auto;
-      text-align: center;
-      padding: 2.35rem 1.85rem;
-    }
-
-    .empty-state h2 { margin-top: 0; }
-
-    @media (max-width: 860px) {
-      .dashboard { grid-template-columns: 1fr; }
-      .profile-card { position: static; }
-      .demo-list { grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr)); }
-    }
-
-    @media (max-width: 560px) {
-      .shell { padding: 1.25rem 0.85rem 2.75rem; }
-      .card { padding: 1.15rem; }
-      .filter-input { max-width: 100%; }
-    }
-
-    @media print {
-      body { background: #ffffff; color: #000000; }
-      .nav-actions, .filter-input { display: none !important; }
-      .dashboard { display: block; }
-      .card { box-shadow: none; margin-bottom: 1rem; break-inside: avoid; }
-    }
+    body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 40rem; line-height: 1.4; }
+    dt { margin-top: 0.8rem; font-weight: 600; }
+    dd { margin: 0.15rem 0 0; }
+    .error { color: #8a1f1f; }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <header class="topbar">
-      <div class="brand">
-        <h1>My Health Record</h1>
-        <span class="brand-sub">SMART on FHIR R4 Personal Record</span>
-      </div>
-      <nav class="nav-actions" aria-label="Primary navigation">
-        <a href="./health.html" class="nav-link">Health check</a>
-        <a href="./launch.html" id="nav-signin" class="btn btn-primary">Sign in</a>
-        <button type="button" id="sign-out" class="btn" hidden>Sign out</button>
-      </nav>
-    </header>
+  <main>
+    <h1>My record</h1>
+    <section id="signed-out">
+      <p>Sign in as the patient to see your record from the SMART sandbox.</p>
+      <ul>
+        <li><a href="./launch.html">Sign in</a></li>
+        <li><a href="./health.html">Health check</a></li>
+      </ul>
+    </section>
+    <section id="record" hidden>
+      <dl>
+        <dt>Name</dt>
+        <dd id="name"></dd>
+        <dt>Gender</dt>
+        <dd id="gender"></dd>
+        <dt>Birth date</dt>
+        <dd id="birth-date"></dd>
+        <dt>Age</dt>
+        <dd id="age"></dd>
+      </dl>
+      <p><a href="./" id="sign-out">Sign out</a></p>
+    </section>
+    <p id="error" class="error" hidden></p>
+  </main>
+  <script>
+    var params = new URLSearchParams(location.search);
+    var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
+    // ready() finishes the redirect: it trades the code for a token and
+    // restores that session on later visits. It rejects when nobody is signed in.
+    FHIR.oauth2.ready()
+      .then(function (client) {
+        return client.patient.read();
+      })
+      .then(showPatient)
+      .catch(function (error) {
+        if (cameBackFromAuth) {
+          showError(error);
+        }
+      });
+    document.getElementById("sign-out").addEventListener("click", function (event) {
+      event.preventDefault();
+      sessionStorage.clear();
+      location.href = "./";
+    });
+    function showPatient(patient) {
+      document.getElementById("signed-out").hidden = true;
+      document.getElementById("record").hidden = false;
+      document.getElementById("name").textContent = formatName(patient);
+      document.getElementById("gender").textContent = patient.gender || "Not recorded";
+      document.getElementById("birth-date").textContent = patient.birthDate || "Not recorded";
+      document.getElementById("age").textContent = formatAge(patient.birthDate);
+    }
+    function showError(error) {
+      var node = document.getElementById("error");
+      node.hidden = false;
+      node.textContent = error && error.message ? error.message : String(error);
+    }
+    // FHIR Patient.name is a list. Prefer the official name, then the first one.
+    // given and family are optional, so don't read them without checking.
+    function formatName(patient) {
+      var names = Array.isArray(patient.name) ? patient.name : [];
+      var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
+      if (!name) {
+        return "Name not recorded";
+      }
+      if (name.text) {
+        return name.text;
+      }
+      var given = Array.isArray(name.given) ? name.given.join(" ") : "";
+      var family = name.family || "";
+      return (given + " " + family).trim() || "Name not recorded";
+    }
+    function formatAge(birthDate) {
+      if (!birthDate) {
+        return "Not recorded";
+      }
+      var parts = birthDate.split("-");
+      var year = Number(parts[0]);
+      var month = Number(parts[1] || 1) - 1;
+      var day = Number(parts[2] || 1);
+      var today = new Date();
+      var age = today.getFullYear() - year;
+      if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) {
+        age -= 1;
+      }
+      return age + " years";
+    }
+  </script>
+</body>
+</html>
+```[cite: 1]
 
-    <main>
-      <div id="error" class="error-banner" role="alert" hidden></div>
-
-      <section id="signed-out" class="card empty-state">
-        <h2>Sign in to Access Your Record</h2>
-        <p>Connect to the SMART Health IT sandbox to view your patient profile, active conditions, medications, and clinical observations.</p>
-        <p><a href="./launch.html" class="btn btn-primary">Sign in with SMART Sandbox</a></p>
-      </section>
-
-      <div id="record" class="dashboard" hidden>
-        <aside class="card profile-card" aria-labelledby="demographics-heading">
-          <div class="patient-header">
-            <h2 id="demographics-heading" class="patient-name" data-field="name">Loading patient…</h2>
-            <div class="badges" id="summary-badges"></div>
-          </div>
-
-          <div class="demo-list">
-            <div class="demo-item"><span class="field-label">Birth Date</span><span class="field-value" data-field="birthDate">—</span></div>
-            <div class="demo-item"><span class="field-label">Age</span><span class="field-value" data-field="age">—</span></div>
-            <div class="demo-item"><span class="field-label">Gender</span><span class="field-value" data-field="gender">—</span></div>
-            <div class="demo-item"><span class="field-label">Marital Status</span><span class="field-value" data-field="maritalStatus">—</span></div>
-            <div class="demo-item"><span class="field-label">Preferred Language</span><span class="field-value" data-field="language">—</span></div>
-            <div class="demo-item"><span class="field-label">Phone</span><span class="field-value" data-field="phone">—</span></div>
-            <div class="demo-item"><span class="field-label">Email</span><span class="field-value" data-field="email">—</span></div>
-            <div class="demo-item"><span class="field-label">Address</span><span class="field-value" data-field="address">—</span></div>
-            <div class="demo-item"><span class="field-label">Identifiers</span><span class="field-value" data-field="identifiers">—</span></div>
-            <div class="demo-item"><span class="field-label">Patient ID</span><span
+Note that the diff starts inside `<head>` and omits a `<!DOCTYPE html>` / `<html>` wrapper if one existed before line 3 in the original file[cite: 1].
