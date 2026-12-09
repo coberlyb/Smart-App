@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Patient Medications</title>
+  <title>Active Patient Medications</title>
   <!-- FHIR Client Library Bundle (v3.0.1) -->
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
@@ -23,8 +23,6 @@
       --empty-text: #334155;
       --badge-active-bg: #dcfce7;
       --badge-active-text: #166534;
-      --badge-other-bg: #f1f5f9;
-      --badge-other-text: #475569;
       --radius: 8px;
     }
 
@@ -158,11 +156,6 @@
       font-size: 0.75rem;
       font-weight: 600;
       text-transform: capitalize;
-      background-color: var(--badge-other-bg);
-      color: var(--badge-other-text);
-    }
-
-    .status-badge.active {
       background-color: var(--badge-active-bg);
       color: var(--badge-active-text);
     }
@@ -218,11 +211,11 @@
     <!-- Signed Out View -->
     <div id="signed-out-view" style="display: none;">
       <header>
-        <h1>Patient Medications</h1>
+        <h1>Active Patient Medications</h1>
       </header>
       <div class="card">
         <h2 class="card-title">Welcome to Medication Portal</h2>
-        <p>Please sign in through your health provider to view your prescribed medications.</p>
+        <p>Please sign in through your health provider to view your active medications.</p>
         <div class="nav-links">
           <a href="launch.html" class="btn" id="link-launch">Sign In with EHR Provider</a>
           <a href="launch.html?standalone=1" id="link-healthcheck">Health-Check / Re-authorize</a>
@@ -233,13 +226,13 @@
     <!-- Main Authorized Patient Medications View -->
     <main id="patient-app-view" style="display: none;">
       <header>
-        <h1 id="page-patient-title">Patient Medications</h1>
+        <h1 id="page-patient-title">Active Medications</h1>
         <button id="btn-signout" class="btn btn-secondary">Sign Out</button>
       </header>
 
       <!-- Global Loading Indicator -->
       <div id="loading-indicator" class="status-box loading-box" aria-live="polite">
-        Loading patient medications...
+        Loading active medications...
       </div>
 
       <!-- Global Error Indicator -->
@@ -247,18 +240,18 @@
 
       <!-- Medications Section -->
       <section id="medications-section" class="card" style="display: none;">
-        <h2 class="card-title">Medications</h2>
+        <h2 class="card-title">Active Medications</h2>
         
         <!-- Error message specific to medications fetch failure -->
         <div id="medication-error" class="status-box error-box" style="display: none;" role="alert"></div>
 
-        <!-- Empty state message when patient has no medications -->
+        <!-- Empty state message when patient has no active medications -->
         <div id="medication-empty-state" class="status-box empty-box" style="display: none;">
-          No medications recorded for this patient.
+          No active medications recorded for this patient.
         </div>
 
-        <!-- Table displaying medications -->
-        <table id="medication-table" class="meds-table" style="display: none;" aria-label="Patient medications">
+        <!-- Table displaying active medications -->
+        <table id="medication-table" class="meds-table" style="display: none;" aria-label="Active patient medications">
           <thead>
             <tr>
               <th scope="col">Medication</th>
@@ -277,7 +270,7 @@
 
   <script>
     // =========================================================================
-    // Helper Functions for SMART on FHIR Medications App
+    // Helper Functions for SMART on FHIR Active Medications App
     // =========================================================================
 
     function getPatientName(patient) {
@@ -303,10 +296,6 @@
       return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
     }
 
-    /**
-     * Extracts medication display text from medicationCodeableConcept,
-     * contained Medication resources, or included Medication resources.
-     */
     function getMedicationName(medRequest, medicationMap) {
       if (medRequest.medicationCodeableConcept) {
         const cc = medRequest.medicationCodeableConcept;
@@ -321,14 +310,12 @@
           return medRequest.medicationReference.display;
         }
         const ref = medRequest.medicationReference.reference || "";
-        // Check contained resources (#id)
         if (ref.startsWith("#") && Array.isArray(medRequest.contained)) {
           const containedMed = medRequest.contained.find(r => r.id === ref.slice(1));
           if (containedMed && containedMed.code) {
             return containedMed.code.text || (containedMed.code.coding && containedMed.code.coding[0] && containedMed.code.coding[0].display) || "Unnamed Medication";
           }
         }
-        // Check _include Medication resources
         const refId = ref.split("/").pop();
         if (refId && medicationMap[refId]) {
           const med = medicationMap[refId];
@@ -346,18 +333,18 @@
         return "No instructions recorded";
       }
       const instructions = medRequest.dosageInstruction
-        .map(d => d.text || (d.patientInstruction))
+        .map(d => d.text || d.patientInstruction)
         .filter(Boolean);
 
       return instructions.length > 0 ? instructions.join("; ") : "See prescription details";
     }
 
     /**
-     * Queries FHIR MedicationRequest endpoint for the authorized patient.
+     * Queries FHIR MedicationRequest endpoint and filters strictly for active medications.
      */
-    function fetchPatientMedications(client) {
+    function fetchActivePatientMedications(client) {
       const patientId = client.patient.id;
-      return client.request(`MedicationRequest?patient=${encodeURIComponent(patientId)}&_include=MedicationRequest:medication&_sort=-authoredon`)
+      return client.request(`MedicationRequest?patient=${encodeURIComponent(patientId)}&status=active&_include=MedicationRequest:medication&_sort=-authoredon`)
         .then(bundle => {
           if (!bundle) return [];
           const entries = Array.isArray(bundle)
@@ -365,29 +352,31 @@
             : (Array.isArray(bundle.entry) ? bundle.entry : []);
 
           const medicationMap = {};
-          const medRequests = [];
+          const activeMedRequests = [];
 
           entries.forEach(entry => {
             const res = entry && entry.resource;
             if (!res) return;
             if (res.resourceType === "Medication" && res.id) {
               medicationMap[res.id] = res;
-            } else if (res.resourceType === "MedicationRequest") {
-              medRequests.push(res);
+            } else if (
+              res.resourceType === "MedicationRequest" &&
+              (res.status || "").toLowerCase() === "active"
+            ) {
+              activeMedRequests.push(res);
             }
           });
 
-          // Sort newest authoredOn first
-          medRequests.sort((a, b) => {
+          activeMedRequests.sort((a, b) => {
             const tA = a.authoredOn ? new Date(a.authoredOn).getTime() : 0;
             const tB = b.authoredOn ? new Date(b.authoredOn).getTime() : 0;
             return tB - tA;
           });
 
-          return medRequests.map(req => ({
+          return activeMedRequests.map(req => ({
             name: getMedicationName(req, medicationMap),
             dosage: getDosageText(req),
-            status: req.status || "unknown",
+            status: req.status,
             date: formatDate(req.authoredOn)
           }));
         });
@@ -400,7 +389,6 @@
     const signedOutView = document.getElementById("signed-out-view");
     const mainAppView = document.getElementById("patient-app-view");
     const loadingIndicator = document.getElementById("loading-indicator");
-    const globalError = document.getElementById("global-error");
     const medicationsSection = document.getElementById("medications-section");
 
     FHIR.oauth2.ready()
@@ -414,19 +402,15 @@
           window.location.href = "launch.html";
         });
 
-        // Optional: Read patient name for the page header only
         client.patient.read()
           .then(patient => {
             const formattedName = getPatientName(patient);
-            document.title = `${formattedName} - Medications`;
-            document.getElementById("page-patient-title").textContent = `${formattedName}'s Medications`;
+            document.title = `${formattedName} - Active Medications`;
+            document.getElementById("page-patient-title").textContent = `${formattedName}'s Active Medications`;
           })
-          .catch(() => {
-            // Keep default title if patient name read is unavailable
-          });
+          .catch(() => {});
 
-        // Fetch and render Patient Medications
-        fetchPatientMedications(client)
+        fetchActivePatientMedications(client)
           .then(medications => {
             loadingIndicator.style.display = "none";
             medicationsSection.style.display = "block";
@@ -453,7 +437,7 @@
 
               const statusCell = document.createElement("td");
               const badge = document.createElement("span");
-              badge.className = `status-badge ${med.status.toLowerCase() === "active" ? "active" : ""}`;
+              badge.className = "status-badge";
               badge.textContent = med.status;
               statusCell.appendChild(badge);
 
@@ -475,7 +459,7 @@
             medicationsSection.style.display = "block";
             const medErrDiv = document.getElementById("medication-error");
             medErrDiv.style.display = "block";
-            medErrDiv.textContent = `Unable to load medications: ${medError.message || "MedicationRequest search failed"}`;
+            medErrDiv.textContent = `Unable to load active medications: ${medError.message || "MedicationRequest search failed"}`;
           });
       })
       .catch(() => {
